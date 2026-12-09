@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How's Your Feelings Today? — Live Multi-Device Sanctuary</title>
+  <style>
+    :root {
+      --bg-deep: #132A17;
+      --bg-surface: #1B3820;
+      --bg-card: #224428;
+      --gold: #E4B23A;
+      --gold-border: rgba(228, 178, 58, 0.45);
+      --terracotta: #D96B43;
+      --cream: #F6F1E3;
+      --cream-muted: rgba(246, 241, 227, 0.75);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      background-color: #132A17;
+      color: #F6F1E3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .outer-frame {
+      position: fixed;
+      inset: 12px;
+      border: 1.5px solid var(--gold-border);
+      pointer-events: none;
+      z-index: 40;
+    }
+    .outer-frame::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(228, 178, 58, 0.22);
+    }
+
+    .corner-svg {
+      position: fixed;
+      width: 120px;
+      height: 120px;
+      pointer-events: none;
+      z-index: 35;
+      opacity: 0.7;
+    }
+    .corner-tl { top: 10px; left: 10px; }
+    .corner-br { bottom: 10px; right: 10px; transform: rotate(180deg); }
+
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding: 36px 24px;
+      position: relative;
+      z-index: 10;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #screen-community.active {
+      justify-content: flex-start;
+      padding-top: 44px;
+      padding-bottom: 64px;
+    }
+
+    .gate-card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(160deg, #224428, #152E1A);
+      border: 1px solid var(--gold-border);
+      border-radius: 22px;
+      padding: 38px 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(228, 178, 58, 0.14);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #6EE7B7;
+      box-shadow: 0 0 10px #6EE7B7;
+    }
+    .live-dot.offline {
+      background: #FBBF24;
+      box-shadow: 0 0 10px #FBBF24;
+    }
+
+    h1.display-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.1rem, 5vw, 3rem);
+      line-height: 1.1;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--cream-muted);
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    .input-group { text-align: left; margin-bottom: 16px; }
+    .input-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+    .name-status { font-size: 0.76rem; font-weight: 600; }
+    .status-ok { color: #6EE7B7; }
+    .status-taken { color: #FCA5A5; }
+
+    .text-input {
+      width: 100%;
+      background: #0D1E10;
+      border: 1.5px solid var(--gold-border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      color: var(--cream);
+      font-size: 0.98rem;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--gold); }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #E8B944, #D29824);
+      color: #132A17;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .divider-or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      color: var(--cream-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .divider-or::before, .divider-or::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(228, 178, 58, 0.25);
+    }
+
+    .btn-google {
+      width: 100%;
+      background: rgba(246, 241, 227, 0.08);
+      border: 1px solid rgba(246, 241, 227, 0.28);
+      color: var(--cream);
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .btn-google:hover { border-color: var(--gold); }
+
+    .sync-banner {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      background: rgba(13, 30, 16, 0.75);
+      border: 1px solid rgba(228, 178, 58, 0.28);
+      color: var(--cream-muted);
+    }
+
+    .container { width: 100%; max-width: 960px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: #1B3820;
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 14px 20px;
+      margin-bottom: 24px;
+    }
+
+    .user-chip { display: flex; align-items: center; gap: 12px; }
+    .avatar-badge {
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1rem; color: #132A17;
+      border: 2px solid var(--gold);
+    }
+    .user-meta strong { display: block; font-size: 0.95rem; }
+    .user-meta span { font-size: 0.76rem; color: var(--gold); }
+
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .pill-stat {
+      background: #132A17;
+      border: 1px solid rgba(228, 178, 58, 0.3);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: var(--cream-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(228, 178, 58, 0.14); }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border: 1px solid rgba(217, 107, 67, 0.5);
+      color: #FDBA74;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger-ghost:hover { background: rgba(217, 107, 67, 0.18); }
+
+    .composer-card {
+      background: linear-gradient(165deg, #224428, #18331D);
+      border: 1px solid var(--gold-border);
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 26px;
+    }
+
+    .composer-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.65rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 9px;
+      margin: 16px 0;
+    }
+
+    .mood-btn {
+      background: #132A17;
+      border: 1px solid rgba(228, 178, 58, 0.25);
+      border-radius: 12px;
+      padding: 10px 8px;
+      color: var(--cream-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .mood-btn.selected {
+      background: rgba(228, 178, 58, 0.2);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .mood-emoji { font-size: 1.3rem; }
+
+    .feeling-textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      background: #0D1E10;
+      border: 1.5px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: var(--cream);
+      font-size: 0.96rem;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .composer-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .char-counter { font-size: 0.78rem; color: var(--cream-muted); }
+
+    .btn-post {
+      background: linear-gradient(135deg, #E8B944, #D29824);
+      color: #132A17;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 22px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-post:disabled { opacity: 0.5; cursor: wait; }
+
+    .feed-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .feed-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.6rem;
+    }
+
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-pill {
+      background: #1B3820;
+      border: 1px solid rgba(228, 178, 58, 0.25);
+      color: var(--cream-muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active, .filter-pill:hover {
+      background: var(--gold);
+      color: #132A17;
+      border-color: var(--gold);
+    }
+
+    .wall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .post-card {
+      background: #224428;
+      border: 1px solid rgba(228, 178, 58, 0.3);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .post-author-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .author-left { display: flex; align-items: center; gap: 10px; }
+    .mini-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.86rem; color: #132A17;
+    }
+
+    .author-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .verified-tag {
+      font-size: 0.65rem;
+      background: rgba(110, 231, 183, 0.16);
+      color: #6EE7B7;
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .author-role { font-size: 0.72rem; color: var(--cream-muted); }
+
+    .mood-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #132A17;
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+    }
+
+    .post-body { font-size: 0.95rem; line-height: 1.58; word-break: break-word; }
+
+    .post-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(228, 178, 58, 0.15);
+      padding-top: 10px;
+      font-size: 0.75rem;
+      color: var(--cream-muted);
+    }
+
+    .warmth-btn {
+      background: rgba(217, 107, 67, 0.16);
+      border: 1px solid rgba(217, 107, 67, 0.45);
+      color: #FDBA74;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .warmth-btn.liked {
+      background: var(--terracotta);
+      color: #fff;
+      border-color: var(--terracotta);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 24px;
+      background: #1B3820;
+      border: 1px dashed var(--gold-border);
+      border-radius: 18px;
+      color: var(--cream-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="outer-frame"></div>
+  <svg class="corner-svg corner-tl" viewBox="0 0 120 120" fill="none">
+    <path d="M8 8 C42 12, 68 34, 74 72 C38 66, 14 42, 8 8 Z" fill="#295130" />
+    <path d="M12 12 C48 28, 60 52, 70 68" stroke="#E4B23A" stroke-width="1.3" stroke-opacity="0.55" />
+  </svg>
+  <svg class="corner-svg corner-br" viewBox="0 0 120 120" fill="none">
+    <path d="M8 8 C42 12, 68 34, 74 72 C38 66, 14 42, 8 8 Z" fill="#295130" />
+    <path d="M12 12 C48 28, 60 52, 70 68" stroke="#E4B23A" stroke-width="1.3" stroke-opacity="0.55" />
+  </svg>
+
+  <!-- SCREEN 1: UNIQUE IDENTITY CHECK-IN GATE -->
+  <main id="screen-gate" class="screen active">
+    <div class="gate-card">
+      <div class="eyebrow-pill">
+        <span id="gate-dot" class="live-dot offline"></span>
+        <span id="gate-mode-label">Private Shared Sanctuary</span>
+      </div>
+
+      <svg width="78" height="78" viewBox="0 0 80 80" style="margin: 0 auto 12px; display: block;">
+        <circle cx="40" cy="40" r="34" fill="rgba(228,178,58,0.12)" stroke="#E4B23A" stroke-width="1.2" stroke-dasharray="4 4"/>
+        <circle cx="40" cy="40" r="18" fill="#E4B23A"/>
+        <path d="M40 10 V17 M40 63 V70 M10 40 H17 M63 40 H70 M19 19 L24 24 M56 56 L61 61 M61 19 L56 24 M24 56 L19 61" stroke="#E4B23A" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+
+      <h1 class="display-title">How’s Your Feelings Today?</h1>
+      <p class="subtitle">
+        A quiet shared space exclusively for you and the friends you invite. Enter your unique name to begin.
+      </p>
+
+      <div class="input-group">
+        <label class="input-label" for="name-input">
+          <span>Choose a Unique Display Name</span>
+          <span id="name-status" class="name-status"></span>
+        </label>
+        <input
+          id="name-input"
+          class="text-input"
+          type="text"
+          maxlength="24"
+          placeholder="Type your name..."
+          autocomplete="off"
+        />
+      </div>
+
+      <button id="btn-enter-name" class="btn-primary" disabled>
+        Enter Community Sanctuary →
+      </button>
+
+      <div class="divider-or">or continue with</div>
+
+      <button id="btn-google" class="btn-google" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.1 7.4 24 12 24z"/>
+        </svg>
+        <span>Sign in with Google Account</span>
+      </button>
+
+      <div id="sync-banner" class="sync-banner">
+        🟡 Waiting for Firebase Config: Paste your 6 Firebase keys inside <code>FIREBASE_CONFIG</code> below.
+      </div>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: LIVE MULTI-USER COMMUNITY WALL -->
+  <section id="screen-community" class="screen">
+    <div class="container">
+      <header class="topbar">
+        <div class="user-chip">
+          <div id="current-avatar" class="avatar-badge">A</div>
+          <div class="user-meta">
+            <strong id="current-user-name">Guest</strong>
+            <span id="current-user-badge">Botanical Wanderer</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="pill-stat">
+            <span id="wall-dot" class="live-dot offline"></span>
+            <span id="active-voices-count">0 voices in sanctuary</span>
+          </div>
+          <button id="btn-switch-user" class="btn-ghost" type="button">
+            Switch Name
+          </button>
+          <button id="btn-reset-wall" class="btn-danger-ghost" type="button">
+            Reset Wall
+          </button>
+        </div>
+      </header>
+
+      <div class="composer-card">
+        <h2 class="composer-title">Share how your heart feels right now</h2>
+        <p style="font-size: 0.88rem; color: var(--cream-muted);">
+          Pick a mood and write a short reflection—everyone currently on the page will see your card appear live.
+        </p>
+
+        <div id="mood-grid" class="mood-grid">
+          <button type="button" class="mood-btn selected" data-mood="Calm" data-emoji="🌿">
+            <span class="mood-emoji">🌿</span><span>Calm</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Grateful" data-emoji="☀️">
+            <span class="mood-emoji">☀️</span><span>Grateful</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Hopeful" data-emoji="🌱">
+            <span class="mood-emoji">🌱</span><span>Hopeful</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Reflective" data-emoji="🌙">
+            <span class="mood-emoji">🌙</span><span>Reflective</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Overwhelmed" data-emoji="🌧️">
+            <span class="mood-emoji">🌧️</span><span>Overwhelmed</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Tired" data-emoji="🍂">
+            <span class="mood-emoji">🍂</span><span>Tired</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Excited" data-emoji="✨">
+            <span class="mood-emoji">✨</span><span>Excited</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="Melancholy" data-emoji="🌊">
+            <span class="mood-emoji">🌊</span><span>Melancholy</span>
+          </button>
+        </div>
+
+        <textarea
+          id="feeling-input"
+          class="feeling-textarea"
+          maxlength="280"
+          placeholder="Write your thoughts here..."
+        ></textarea>
+
+        <div class="composer-footer">
+          <span id="char-counter" class="char-counter">0 / 280 characters</span>
+          <button id="btn-post-feeling" class="btn-post" type="button">
+            Post to Community Wall ✨
+          </button>
+        </div>
+      </div>
+
+      <div class="feed-header">
+        <h3 class="feed-title">Community Reflections</h3>
+        <div id="filter-pills" class="filter-pills">
+          <button type="button" class="filter-pill active" data-filter="ALL">All Feelings</button>
+          <button type="button" class="filter-pill" data-filter="Calm">🌿 Calm</button>
+          <button type="button" class="filter-pill" data-filter="Grateful">☀️ Grateful</button>
+          <button type="button" class="filter-pill" data-filter="Hopeful">🌱 Hopeful</button>
+          <button type="button" class="filter-pill" data-filter="Reflective">🌙 Reflective</button>
+          <button type="button" class="filter-pill" data-filter="Overwhelmed">🌧️ Overwhelmed</button>
+          <button type="button" class="filter-pill" data-filter="Tired">🍂 Tired</button>
+          <button type="button" class="filter-pill" data-filter="Excited">✨ Excited</button>
+          <button type="button" class="filter-pill" data-filter="Melancholy">🌊 Melancholy</button>
+        </div>
+      </div>
+
+      <div id="wall-grid" class="wall-grid"></div>
+    </div>
+  </section>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+  <script>
+    const FIREBASE_CONFIG = {
+  apiKey: "YOUR_COPIED_KEY",
+  authDomain: "feelings-sanctuary.firebaseapp.com",
+  projectId: "feelings-sanctuary",
+  storageBucket: "feelings-sanctuary.firebasestorage.app",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};
+    };
+
+    const AVATAR_PALETTE = [
+      "#E4B23A", "#8BB174", "#E07A5F", "#81B29A",
+      "#F2CC8F", "#98C1D9", "#DDA15E", "#B5E48C"
+    ];
+
+    const BOTANICAL_TITLES = [
+      "Morning Fern", "Sunlit Cedar", "Quiet Moss", "Amber Dew",
+      "Willow Breeze", "Canopy Star", "Terracotta Sage", "Golden Acorn"
+    ];
+
+    const STORAGE_KEY = "sanctuary_posts_clean_v1";
+    localStorage.removeItem("sanctuary_posts_v1");
+
+    let posts = [];
+    let currentUser = null;
+    let selectedMood = { mood: "Calm", emoji: "🌿" };
+    let activeFilter = "ALL";
+    let likedIds = new Set(JSON.parse(localStorage.getItem("sanctuary_likes") || "[]"));
+    let cloudDb = null;
+    let cloudAuth = null;
+
+    // Activate Firebase Cloud Sync automatically once apiKey is pasted
+    if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && window.firebase) {
+      try {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        cloudDb = firebase.firestore();
+        cloudAuth = firebase.auth();
+
+        document.getElementById("gate-dot").classList.remove("offline");
+        document.getElementById("wall-dot").classList.remove("offline");
+        document.getElementById("gate-mode-label").textContent = "Live Multi-Device Cloud Sync";
+        document.getElementById("sync-banner").innerHTML =
+          "🟢 <strong>Live Cloud Sync Active:</strong> Messages sync instantaneously across all phones &amp; monitors.";
+
+        cloudDb.collection("feelings")
+          .orderBy("createdAt", "desc")
+          .onSnapshot(function (snapshot) {
+            posts = snapshot.docs.map(function (doc) {
+              return Object.assign({ id: doc.id }, doc.data());
+            });
+            renderWall();
+            validateNameInput();
+          }, function (err) {
+            document.getElementById("sync-banner").innerHTML =
+              "⚠️ Firestore permission error: Make sure Firestore Database is created in Test Mode.";
+          });
+      } catch (e) {
+        console.error("Firebase init failed:", e);
+      }
+    }
+
+    function loadLocalPosts() {
+      if (cloudDb) return;
+      const saved = localStorage.getItem(STORAGE_KEY);
+      posts = saved ? JSON.parse(saved) : [];
+    }
+
+    function saveLocalPosts() {
+      if (cloudDb) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+    }
+
+    function identityFromName(name, isGoogle) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const idx = Math.abs(hash);
+      return {
+        name: name.trim(),
+        verified: !!isGoogle,
+        color: AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
+        role: isGoogle ? "Google Verified Member" : BOTANICAL_TITLES[idx % BOTANICAL_TITLES.length]
+      };
+    }
+
+    function formatTimeAgo(ts) {
+      const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+      if (mins < 60) return mins + "m ago";
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return hrs + "h ago";
+      return Math.floor(hrs / 24) + "d ago";
+    }
+
+    const screenGate = document.getElementById("screen-gate");
+    const screenCommunity = document.getElementById("screen-community");
+    const nameInput = document.getElementById("name-input");
+    const nameStatus = document.getElementById("name-status");
+    const btnEnterName = document.getElementById("btn-enter-name");
+    const btnGoogle = document.getElementById("btn-google");
+    const btnSwitchUser = document.getElementById("btn-switch-user");
+    const btnResetWall = document.getElementById("btn-reset-wall");
+    const feelingInput = document.getElementById("feeling-input");
+    const charCounter = document.getElementById("char-counter");
+    const btnPostFeeling = document.getElementById("btn-post-feeling");
+    const wallGrid = document.getElementById("wall-grid");
+    const activeVoicesCount = document.getElementById("active-voices-count");
+
+    function isNameTaken(candidate) {
+      const clean = candidate.trim().toLowerCase();
+      if (!clean) return false;
+      return posts.some(function (p) { return p.author.trim().toLowerCase() === clean; });
+    }
+
+    function validateNameInput() {
+      const val = nameInput.value.trim();
+      if (!val) {
+        nameStatus.textContent = "";
+        nameStatus.className = "name-status";
+        btnEnterName.disabled = true;
+        return;
+      }
+      if (val.length < 2) {
+        nameStatus.textContent = "At least 2 characters";
+        nameStatus.className = "name-status status-taken";
+        btnEnterName.disabled = true;
+        return;
+      }
+      if (isNameTaken(val)) {
+        nameStatus.textContent = "Name already in use — add an initial or symbol";
+        nameStatus.className = "name-status status-taken";
+        btnEnterName.disabled = true;
+        return;
+      }
+      nameStatus.textContent = "✓ Unique name available";
+      nameStatus.className = "name-status status-ok";
+      btnEnterName.disabled = false;
+    }
+
+    nameInput.addEventListener("input", validateNameInput);
+    nameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !btnEnterName.disabled) {
+        enterSanctuary(identityFromName(nameInput.value, false));
+      }
+    });
+
+    btnEnterName.addEventListener("click", function () {
+      if (!btnEnterName.disabled) {
+        enterSanctuary(identityFromName(nameInput.value, false));
+      }
+    });
+
+    btnGoogle.addEventListener("click", async function () {
+      if (cloudAuth) {
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          const result = await cloudAuth.signInWithPopup(provider);
+          const gName = result.user.displayName || result.user.email.split("@")[0];
+          enterSanctuary(identityFromName(gName, true));
+          return;
+        } catch (err) {
+          alert("Google Sign-In popup blocked or not enabled in Firebase Console. Using manual name entry instead.");
+        }
+      }
+      const suggested = nameInput.value.trim() || "";
+      const googleName = prompt("Enter your Google Account display name to join:", suggested);
+      if (googleName && googleName.trim().length >= 2) {
+        let finalName = googleName.trim();
+        if (isNameTaken(finalName)) {
+          finalName = finalName + " (" + Math.floor(10 + Math.random() * 89) + ")";
+        }
+        enterSanctuary(identityFromName(finalName, true));
+      }
+    });
+
+    function enterSanctuary(userObj) {
+      currentUser = userObj;
+      sessionStorage.setItem("sanctuary_user", JSON.stringify(currentUser));
+
+      document.getElementById("current-avatar").textContent = currentUser.name[0].toUpperCase();
+      document.getElementById("current-avatar").style.background = currentUser.color;
+      document.getElementById("current-user-name").textContent = currentUser.name;
+      document.getElementById("current-user-badge").textContent = currentUser.role;
+
+      screenGate.classList.remove("active");
+      screenCommunity.classList.add("active");
+      renderWall();
+    }
+
+    btnSwitchUser.addEventListener("click", function () {
+      sessionStorage.removeItem("sanctuary_user");
+      currentUser = null;
+      nameInput.value = "";
+      validateNameInput();
+      screenCommunity.classList.remove("active");
+      screenGate.classList.add("active");
+    });
+
+    btnResetWall.addEventListener("click", async function () {
+      if (!confirm("Clear all messages and reset the sanctuary wall to completely empty?")) return;
+      if (cloudDb) {
+        const snap = await cloudDb.collection("feelings").get();
+        const batch = cloudDb.batch();
+        snap.docs.forEach(function (d) { batch.delete(d.ref); });
+        await batch.commit();
+      } else {
+        posts = [];
+        localStorage.removeItem(STORAGE_KEY);
+        renderWall();
+      }
+      likedIds.clear();
+      localStorage.removeItem("sanctuary_likes");
+    });
+
+    document.getElementById("mood-grid").addEventListener("click", function (e) {
+      const btn = e.target.closest(".mood-btn");
+      if (!btn) return;
+      document.querySelectorAll(".mood-btn").forEach(function (b) { b.classList.remove("selected"); });
+      btn.classList.add("selected");
+      selectedMood = { mood: btn.dataset.mood, emoji: btn.dataset.emoji };
+    });
+
+    feelingInput.addEventListener("input", function () {
+      charCounter.textContent = feelingInput.value.length + " / 280 characters";
+    });
+
+    btnPostFeeling.addEventListener("click", async function () {
+      const text = feelingInput.value.trim();
+      if (!text || !currentUser) return;
+
+      const payload = {
+        author: currentUser.name,
+        verified: currentUser.verified,
+        role: currentUser.role,
+        color: currentUser.color,
+        mood: selectedMood.mood,
+        emoji: selectedMood.emoji,
+        text: text,
+        warmth: 0,
+        createdAt: Date.now()
+      };
+
+      btnPostFeeling.disabled = true;
+      try {
+        if (cloudDb) {
+          await cloudDb.collection("feelings").add(payload);
+        } else {
+          payload.id = "post-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+          posts.unshift(payload);
+          saveLocalPosts();
+          renderWall();
+        }
+        feelingInput.value = "";
+        charCounter.textContent = "0 / 280 characters";
+      } finally {
+        btnPostFeeling.disabled = false;
+      }
+    });
+
+    document.getElementById("filter-pills").addEventListener("click", function (e) {
+      const pill = e.target.closest(".filter-pill");
+      if (!pill) return;
+      document.querySelectorAll(".filter-pill").forEach(function (p) { p.classList.remove("active"); });
+      pill.classList.add("active");
+      activeFilter = pill.dataset.filter;
+      renderWall();
+    });
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+      });
+    }
+
+    function renderWall() {
+      const uniqueAuthors = new Set(posts.map(function (p) { return p.author.toLowerCase(); }));
+      if (currentUser) uniqueAuthors.add(currentUser.name.toLowerCase());
+      const count = uniqueAuthors.size;
+      activeVoicesCount.textContent = count + (count === 1 ? " voice in sanctuary" : " voices in sanctuary");
+
+      const filtered = activeFilter === "ALL"
+        ? posts
+        : posts.filter(function (p) { return p.mood === activeFilter; });
+
+      if (!filtered.length) {
+        const msg = activeFilter === "ALL"
+          ? "The sanctuary wall is completely fresh and empty. Write the very first reflection above!"
+          : "No reflections tagged <strong>" + escapeHTML(activeFilter) + "</strong> yet.";
+        wallGrid.innerHTML = '<div class="empty-state">' + msg + '</div>';
+        return;
+      }
+
+      wallGrid.innerHTML = filtered.map(function (post) {
+        const isLiked = likedIds.has(post.id);
+        const safeAuthor = escapeHTML(post.author);
+        const safeText = escapeHTML(post.text);
+        return (
+          '<article class="post-card">' +
+            '<div>' +
+              '<div class="post-author-row">' +
+                '<div class="author-left">' +
+                  '<div class="mini-avatar" style="background: ' + post.color + ';">' + safeAuthor[0].toUpperCase() + '</div>' +
+                  '<div>' +
+                    '<div class="author-name">' +
+                      '<span>' + safeAuthor + '</span>' +
+                      (post.verified ? '<span class="verified-tag">✓ Google</span>' : '') +
+                    '</div>' +
+                    '<div class="author-role">' + escapeHTML(post.role) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="mood-tag">' + post.emoji + ' ' + escapeHTML(post.mood) + '</span>' +
+              '</div>' +
+              '<p class="post-body" style="margin-top: 14px;">' + safeText + '</p>' +
+            '</div>' +
+            '<div class="post-footer">' +
+              '<span>' + formatTimeAgo(post.createdAt) + '</span>' +
+              '<button type="button" class="warmth-btn ' + (isLiked ? 'liked' : '') + '" data-like-id="' + post.id + '">' +
+                '<span>♥</span> <span>Send Warmth (' + (post.warmth || 0) + ')</span>' +
+              '</button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    wallGrid.addEventListener("click", async function (e) {
+      const btn = e.target.closest("[data-like-id]");
+      if (!btn) return;
+      const id = btn.dataset.likeId;
+      const delta = likedIds.has(id) ? -1 : 1;
+      if (delta === 1) likedIds.add(id);
+      else likedIds.delete(id);
+      localStorage.setItem("sanctuary_likes", JSON.stringify(Array.from(likedIds)));
+
+      if (cloudDb) {
+        await cloudDb.collection("feelings").doc(id).update({
+          warmth: firebase.firestore.FieldValue.increment(delta)
+        });
+      } else {
+        const target = posts.find(function (p) { return p.id === id; });
+        if (target) {
+          target.warmth = Math.max(0, (target.warmth || 0) + delta);
+          saveLocalPosts();
+          renderWall();
+        }
+      }
+    });
+
+    loadLocalPosts();
+    const savedSession = sessionStorage.getItem("sanctuary_user");
+    if (savedSession) {
+      enterSanctuary(JSON.parse(savedSession));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXTINCTION — Echoes of Lost Worlds | Interactive Botanical Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & BOTANICAL NATURAL HISTORY PALETTE
+       ========================================================================== */
+    :root {
+      --bg-outer: #09150b;
+      --bg-stage: #132A17;
+      --bg-stage-grad: radial-gradient(circle at 50% 42%, #1a381f 0%, #132A17 72%, #0c1c0f 100%);
+      --olive-card: #385132;
+      --olive-card-hover: #46643f;
+      --olive-badge: #4c6b44;
+      --gold-primary: #eab02c;
+      --gold-bright: #f7c342;
+      --coral-accent: #dc6d46;
+      --coral-soft: #e68663;
+      --cream-text: #f5f2eb;
+      --cream-muted: #c8cbbd;
+      --ivory-bone: #faf6ec;
+
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-outer);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       MASTER VIEWPORT STAGE & ARCHITECTURAL FRAME (100vh Locked Hub-and-Spoke)
+       ========================================================================== */
+    #app-viewport {
+      width: 100vw;
+      height: 100vh;
+      padding: clamp(10px, 2vw, 22px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #atlas-frame {
+      width: 100%;
+      height: 100%;
+      max-width: 1480px;
+      background: var(--bg-stage-grad);
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(234, 176, 44, 0.24);
+    }
+
+    /* Subtle organic grain overlay */
+    #atlas-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(245, 242, 235, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Double-Line Architectural Frame */
+    .architectural-border {
+      position: absolute;
+      inset: clamp(10px, 1.5vw, 18px);
+      border: 1.5px solid rgba(234, 176, 44, 0.45);
+      border-radius: 14px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .architectural-border::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(245, 242, 235, 0.16);
+      border-radius: 9px;
+    }
+
+    /* Decorative Corner Flourishes */
+    .corner-flourish {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      z-index: 21;
+      pointer-events: none;
+      color: var(--gold-primary);
+    }
+    .corner-flourish.tl { top: 8px; left: 8px; }
+    .corner-flourish.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+    .corner-flourish.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+    .corner-flourish.br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+
+    /* Corner Botanical Leaf Silhouettes */
+    .botanical-leaf {
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.85;
+    }
+    .leaf-tl { top: -10px; left: -10px; width: clamp(140px, 15vw, 220px); }
+    .leaf-tr { top: -12px; right: -12px; width: clamp(135px, 14vw, 210px); }
+    .leaf-bl { bottom: -12px; left: -10px; width: clamp(130px, 14vw, 200px); }
+    .leaf-br { bottom: -14px; right: -12px; width: clamp(155px, 16vw, 235px); }
+
+    /* ==========================================================================
+       VIEW LAYER TRANSITIONS (Stage 1 Cover -> Stage 2 Hub -> Stage 3 Deep-Dives)
+       ========================================================================== */
+    .view-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      padding: clamp(28px, 3.8vh, 48px) clamp(24px, 4.5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(22px) scale(0.985);
+      transition:
+        opacity 0.55s var(--ease-out-expo),
+        transform 0.55s var(--ease-out-expo),
+        visibility 0.55s;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .view-layer.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      z-index: 12;
+    }
+
+    /* Stage 1 & Stage 2 strictly lock overflow on desktop/standard screens */
+    #stage-cover,
+    #stage-hub {
+      overflow-y: hidden;
+      justify-content: center;
+    }
+
+    @media (max-width: 900px), (max-height: 620px) {
+      #stage-hub {
+        overflow-y: auto;
+        justify-content: flex-start;
+      }
+    }
+
+    /* ==========================================================================
+       SHARED TYPOGRAPHY & BUTTONS
+       ========================================================================== */
+    .kicker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-primary);
+      background: rgba(56, 81, 50, 0.65);
+      border: 1px solid rgba(234, 176, 44, 0.32);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 3.2vw, 42px);
+      font-weight: 800;
+      line-height: 1.12;
+      color: var(--gold-primary);
+      letter-spacing: -0.01em;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-lead {
+      font-size: clamp(14px, 1.15vw, 16px);
+      line-height: 1.55;
+      color: var(--cream-muted);
+      max-width: 720px;
+      margin-top: 6px;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-primary));
+      color: #132411;
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 26px rgba(234, 176, 44, 0.34);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .btn-gold:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(234, 176, 44, 0.48);
+      filter: brightness(1.05);
+    }
+
+    .btn-gold:active {
+      transform: translateY(0);
+    }
+
+    /* Contextual Back Button inside Stage 3 Deep-Dive Views ONLY */
+    .back-to-hub-btn {
+      background: rgba(56, 81, 50, 0.78);
+      border: 1px solid rgba(234, 176, 44, 0.42);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin-bottom: 14px;
+      transition: all 0.22s ease;
+    }
+
+    .back-to-hub-btn:hover {
+      background: var(--gold-primary);
+      color: #132A17;
+      border-color: var(--gold-primary);
+      transform: translateX(-2px);
+    }
+
+    /* ==========================================================================
+       STAGE 1: COVER GATE (100vh Locked Viewport, No Scroll)
+       ========================================================================== */
+    #stage-cover {
+      align-items: center;
+      text-align: center;
+    }
+
+    .mammoth-hero-wrap {
+      position: relative;
+      width: clamp(300px, 38vw, 490px);
+      margin-bottom: clamp(-24px, -2.5vw, -36px);
+      z-index: 4;
+      filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.55));
+      animation: gentleFloat 5s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .hero-display-title {
+      font-family: var(--font-serif);
+      font-size: clamp(54px, 8.6vw, 114px);
+      font-weight: 800;
+      line-height: 0.92;
+      letter-spacing: 0.04em;
+      color: var(--gold-primary);
+      text-transform: uppercase;
+      position: relative;
+      z-index: 3;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-subtitle {
+      font-size: clamp(13px, 1.3vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--cream-text);
+      margin-top: 14px;
+      margin-bottom: 28px;
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       STAGE 2: THE INTERACTIVE AMBER & 4-PILLAR HUB (Strictly No Deeper Scroll)
+       ========================================================================== */
+    .hub-header {
+      margin-bottom: clamp(16px, 2.5vh, 28px);
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 360px) 1fr;
+      gap: clamp(22px, 3.2vw, 44px);
+      align-items: stretch;
+      flex: 1;
+      max-height: 520px;
+    }
+
+    @media (max-width: 900px) {
+      .hub-grid {
+        grid-template-columns: 1fr;
+        max-height: none;
+      }
+    }
+
+    .amber-capsule-panel {
+      background: rgba(56, 81, 50, 0.3);
+      border: 1px solid rgba(234, 176, 44, 0.28);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .amber-capsule-panel svg {
+      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.45));
+      transition: transform 0.4s var(--ease-out-expo);
+    }
+
+    .amber-capsule-panel:hover svg {
+      transform: scale(1.03);
+    }
+
+    .amber-caption {
+      margin-top: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--cream-muted);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: clamp(14px, 1.8vw, 22px);
+    }
+
+    @media (max-width: 640px) {
+      .pillars-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pillar-gateway-card {
+      background: rgba(56, 81, 50, 0.65);
+      border: 1.5px solid rgba(234, 176, 44, 0.28);
+      border-radius: 18px;
+      padding: clamp(18px, 2.2vw, 26px);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      transition: all 0.28s var(--ease-out-expo);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pillar-gateway-card:hover {
+      background: var(--olive-card-hover);
+      border-color: var(--gold-primary);
+      transform: translateY(-4px);
+      box-shadow: 0 18px 34px rgba(0, 0, 0, 0.4);
+    }
+
+    .pillar-gateway-card:focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 3px;
+    }
+
+    .pillar-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .pillar-num-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--olive-badge);
+      border: 1px solid rgba(234, 176, 44, 0.48);
+      color: var(--gold-bright);
+      font-family: var(--font-serif);
+      font-weight: 800;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pillar-open-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold-primary);
+      background: rgba(19, 42, 23, 0.65);
+      border: 1px solid rgba(234, 176, 44, 0.32);
+      padding: 5px 12px;
+      border-radius: 999px;
+      transition: background 0.22s ease, color 0.22s ease;
+    }
+
+    .pillar-gateway-card:hover .pillar-open-tag {
+      background: var(--gold-primary);
+      color: #132A17;
+    }
+
+    .pillar-gateway-card h3 {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 1.65vw, 23px);
+      color: var(--cream-text);
+      margin-bottom: 8px;
+    }
+
+    .pillar-gateway-card p {
+      font-size: 13.5px;
+      line-height: 1.52;
+      color: var(--cream-muted);
+    }
+
+    /* ==========================================================================
+       STAGE 3A: DEEP-DIVE 01 — THE BIG FIVE DATA LAB
+       ========================================================================== */
+    .filter-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .era-tab {
+      background: rgba(56, 81, 50, 0.62);
+      border: 1px solid rgba(245, 242, 235, 0.18);
+      color: var(--cream-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .era-tab:hover {
+      background: var(--olive-card-hover);
+      border-color: var(--gold-primary);
+    }
+
+    .era-tab.active {
+      background: var(--gold-primary);
+      color: #132A17;
+      border-color: var(--gold-primary);
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(234, 176, 44, 0.32);
+    }
+
+    .data-lab-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 350px) 1fr;
+      gap: 32px;
+      align-items: center;
+      flex: 1;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .data-lab-grid { grid-template-columns: 1fr; }
+    }
+
+    .nest-specimen-card {
+      background: rgba(56, 81, 50, 0.34);
+      border: 1px solid rgba(234, 176, 44, 0.25);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .field-note-btn {
+      margin-top: 12px;
+      background: rgba(220, 109, 70, 0.22);
+      border: 1px solid var(--coral-accent);
+      color: var(--cream-text);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .field-note-btn:hover {
+      background: var(--coral-accent);
+      color: #fff;
+    }
+
+    .field-note-drawer {
+      margin-top: 12px;
+      background: rgba(13, 30, 16, 0.85);
+      border-left: 3px solid var(--coral-accent);
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--cream-muted);
+      text-align: left;
+      display: none;
+    }
+
+    .field-note-drawer.open {
+      display: block;
+      animation: fadeSlideIn 0.26s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .metrics-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .era-summary-banner {
+      background: rgba(56, 81, 50, 0.56);
+      border-radius: 14px;
+      padding: 14px 18px;
+      border-left: 4px solid var(--gold-primary);
+    }
+
+    .era-summary-banner h3 {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    .era-summary-banner p {
+      font-size: 13.5px;
+      color: var(--cream-muted);
+      line-height: 1.45;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 16px;
+      align-items: center;
+      background: rgba(56, 81, 50, 0.44);
+      border: 1px solid rgba(245, 242, 235, 0.12);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .metric-badge {
+      background: var(--olive-badge);
+      border: 1px solid rgba(234, 176, 44, 0.42);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .metric-details h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--cream-text);
+      margin-bottom: 3px;
+    }
+
+    .metric-details p {
+      font-size: 12.5px;
+      color: var(--cream-muted);
+      margin-bottom: 8px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(10, 23, 12, 0.72);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--coral-accent), var(--gold-primary));
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.65s var(--ease-out-expo);
+    }
+
+    /* ==========================================================================
+       STAGE 3B: DEEP-DIVE 02 — ERAS & DRIVERS COMPARISON SWITCHER
+       ========================================================================== */
+    .compare-header-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .scenario-toggle-pill {
+      display: inline-flex;
+      background: rgba(10, 23, 12, 0.68);
+      border: 1px solid rgba(234, 176, 44, 0.32);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .scenario-btn {
+      background: transparent;
+      border: none;
+      color: var(--cream-muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.24s ease;
+    }
+
+    .scenario-btn.active {
+      background: var(--olive-card-hover);
+      color: var(--gold-bright);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+    }
+
+    .comparison-arena {
+      display: grid;
+      grid-template-columns: 1fr 180px 1fr;
+      gap: 22px;
+      align-items: stretch;
+      flex: 1;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .comparison-arena { grid-template-columns: 1fr; }
+    }
+
+    .compare-panel {
+      background: rgba(56, 81, 50, 0.62);
+      border: 1.5px solid rgba(234, 176, 44, 0.28);
+      border-radius: 18px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .compare-panel.modern {
+      border-color: rgba(220, 109, 70, 0.55);
+      background: linear-gradient(160deg, rgba(56, 81, 50, 0.68), rgba(74, 48, 36, 0.45));
+    }
+
+    .era-chip {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(234, 176, 44, 0.2);
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+
+    .compare-panel.modern .era-chip {
+      background: rgba(220, 109, 70, 0.25);
+      color: var(--coral-soft);
+    }
+
+    .compare-panel h3 {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      color: var(--cream-text);
+      margin-bottom: 12px;
+    }
+
+    .driver-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .driver-item {
+      background: rgba(13, 30, 16, 0.58);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .driver-item span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-primary);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .driver-item strong {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--cream-text);
+      line-height: 1.42;
+    }
+
+    .center-emblem-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .vs-pill {
+      background: var(--gold-primary);
+      color: #132A17;
+      font-family: var(--font-serif);
+      font-weight: 800;
+      font-size: 16px;
+      padding: 6px 18px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       STAGE 3C: DEEP-DIVE 03 — LOST SPECIMENS FLIPPABLE FIELD CARDS
+       ========================================================================== */
+    .specimens-arena {
+      display: grid;
+      grid-template-columns: minmax(220px, 270px) 1fr;
+      gap: 28px;
+      align-items: center;
+      flex: 1;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .specimens-arena { grid-template-columns: 1fr; }
+    }
+
+    .dodo-exhibit-card {
+      background: rgba(56, 81, 50, 0.34);
+      border: 1px solid rgba(234, 176, 44, 0.25);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .specimen-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .specimen-cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .specimen-flip-card {
+      background: rgba(56, 81, 50, 0.65);
+      border: 1.5px solid rgba(234, 176, 44, 0.28);
+      border-radius: 16px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all 0.3s var(--ease-out-expo);
+      min-height: 186px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .specimen-flip-card:hover {
+      border-color: var(--gold-primary);
+      background: var(--olive-card-hover);
+      transform: translateY(-3px);
+    }
+
+    .specimen-flip-card.flipped {
+      background: linear-gradient(145deg, #243c20, #162914);
+      border-color: var(--coral-accent);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.42);
+    }
+
+    .sp-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sp-date-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(234, 176, 44, 0.2);
+      color: var(--gold-bright);
+    }
+
+    .specimen-flip-card.flipped .sp-date-badge {
+      background: rgba(220, 109, 70, 0.25);
+      color: var(--coral-soft);
+    }
+
+    .sp-name {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      color: var(--cream-text);
+      margin-top: 6px;
+    }
+
+    .sp-latin {
+      font-style: italic;
+      font-size: 12.5px;
+      color: var(--cream-muted);
+    }
+
+    .sp-desc {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--cream-text);
+      margin-top: 10px;
+    }
+
+    .sp-action-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold-primary);
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* ==========================================================================
+       STAGE 3D: DEEP-DIVE 04 — DE-EXTINCTION & BIO-ETHICS SWITCHER
+       ========================================================================== */
+    .bioethics-arena {
+      display: grid;
+      grid-template-columns: 1fr minmax(260px, 350px);
+      gap: 34px;
+      align-items: center;
+      flex: 1;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .bioethics-arena { grid-template-columns: 1fr; }
+    }
+
+    .lens-pills-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .lens-pill {
+      background: rgba(56, 81, 50, 0.65);
+      border: 1px solid rgba(234, 176, 44, 0.3);
+      color: var(--cream-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .lens-pill.active {
+      background: var(--coral-accent);
+      border-color: var(--coral-accent);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(220, 109, 70, 0.35);
+    }
+
+    .thesis-quote-box {
+      background: rgba(56, 81, 50, 0.5);
+      border-left: 4px solid var(--gold-primary);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .thesis-quote-box blockquote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--cream-text);
+      margin-bottom: 8px;
+    }
+
+    .thesis-quote-box cite {
+      font-style: normal;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-primary);
+    }
+
+    .promise-risk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .promise-risk-grid { grid-template-columns: 1fr; }
+    }
+
+    .bio-card {
+      background: rgba(13, 30, 16, 0.74);
+      border: 1px solid rgba(245, 242, 235, 0.14);
+      border-radius: 14px;
+      padding: 15px 18px;
+    }
+
+    .bio-card h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin-bottom: 6px;
+    }
+
+    .bio-card.risk h4 {
+      color: var(--coral-soft);
+    }
+
+    .bio-card p {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--cream-muted);
+    }
+
+    .smilodon-exhibit-card {
+      background: rgba(56, 81, 50, 0.32);
+      border: 1px solid rgba(234, 176, 44, 0.25);
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-viewport">
+    <main id="atlas-frame" role="main" aria-label="Extinction Interactive Natural History Atlas">
+      <!-- Double-Line Golden Architectural Border -->
+      <div class="architectural-border"></div>
+
+      <!-- 4 Decorative Corner Flourishes -->
+      <svg class="corner-flourish tl" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36V12C4 7.58172 7.58172 4 12 4H36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M10 28V14C10 11.7909 11.7909 10 14 10H28" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.7"/>
+        <circle cx="14" cy="14" r="3" fill="currentColor"/>
+      </svg>
+      <svg class="corner-flourish tr" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36V12C4 7.58172 7.58172 4 12 4H36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M10 28V14C10 11.7909 11.7909 10 14 10H28" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.7"/>
+        <circle cx="14" cy="14" r="3" fill="currentColor"/>
+      </svg>
+      <svg class="corner-flourish bl" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36V12C4 7.58172 7.58172 4 12 4H36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M10 28V14C10 11.7909 11.7909 10 14 10H28" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.7"/>
+        <circle cx="14" cy="14" r="3" fill="currentColor"/>
+      </svg>
+      <svg class="corner-flourish br" viewBox="0 0 48 48" fill="none">
+        <path d="M4 36V12C4 7.58172 7.58172 4 12 4H36" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M10 28V14C10 11.7909 11.7909 10 14 10H28" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.7"/>
+        <circle cx="14" cy="14" r="3" fill="currentColor"/>
+      </svg>
+
+      <!-- Botanical Corner Foliage Silhouettes -->
+      <svg class="botanical-leaf leaf-tl" viewBox="0 0 220 180" fill="none">
+        <path d="M-10 -10 C45 10, 85 45, 115 95 C75 80, 35 55, -10 15 Z" fill="#4f7345"/>
+        <path d="M15 -5 C75 5, 125 25, 165 65 C115 62, 65 45, 15 10 Z" fill="#638c56"/>
+        <path d="M-8 25 C30 55, 58 95, 72 145 C40 120, 12 85, -8 45 Z" fill="#3a5733"/>
+        <path d="M5 55 C55 72, 105 92, 142 122 C95 115, 50 98, 5 72 Z" fill="#587f4c"/>
+      </svg>
+
+      <svg class="botanical-leaf leaf-tr" viewBox="0 0 220 180" fill="none">
+        <path d="M230 10 C180 25, 145 55, 120 105" stroke="#36512f" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="178" cy="28" rx="22" ry="8" transform="rotate(-25 178 28)" fill="#36512f"/>
+        <ellipse cx="152" cy="48" rx="22" ry="8" transform="rotate(-30 152 48)" fill="#3e5d36"/>
+        <ellipse cx="132" cy="74" rx="20" ry="7" transform="rotate(-35 132 74)" fill="#36512f"/>
+        <ellipse cx="195" cy="54" rx="20" ry="7" transform="rotate(20 195 54)" fill="#2d4527"/>
+        <ellipse cx="168" cy="78" rx="21" ry="7" transform="rotate(18 168 78)" fill="#36512f"/>
+      </svg>
+
+      <svg class="botanical-leaf leaf-bl" viewBox="0 0 210 170" fill="none">
+        <path d="M-5 165 C45 130, 95 95, 145 55" stroke="#45663c" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M32 138 C22 105, 32 78, 52 62 C55 92, 48 118, 32 138 Z" fill="#4f7345"/>
+        <path d="M68 112 C62 82, 74 55, 95 42 C96 70, 86 95, 68 112 Z" fill="#5b8250"/>
+        <path d="M52 125 C85 122, 115 128, 138 142 C110 148, 80 142, 52 125 Z" fill="#3b5833"/>
+        <path d="M88 98 C118 96, 146 102, 168 115 C140 120, 112 115, 88 98 Z" fill="#4f7345"/>
+      </svg>
+
+      <svg class="botanical-leaf leaf-br" viewBox="0 0 240 200" fill="none">
+        <path d="M235 195 C165 195, 115 155, 118 102 C121 55, 175 35, 235 55 Z" fill="#48693e"/>
+        <path d="M135 125 L165 132 M128 98 L162 108 M152 72 L176 90" stroke="#132A17" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="182" cy="138" r="6" fill="#132A17"/>
+        <circle cx="195" cy="112" r="5" fill="#132A17"/>
+      </svg>
+
+      <!-- ======================================================================
+           STAGE 1: COVER GATE (100vh Locked Viewport, Single "Begin Exploration" CTA)
+           ====================================================================== -->
+      <section id="stage-cover" class="view-layer active" aria-label="Cover Gate">
+        <div class="mammoth-hero-wrap" aria-hidden="true">
+          <svg viewBox="0 0 540 350" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Back legs -->
+            <path d="M185 225 L178 308 L208 308 L216 235 Z" fill="#c95d38"/>
+            <path d="M292 225 L298 306 L326 306 L320 230 Z" fill="#c95d38"/>
+            <!-- Back Toenails -->
+            <path d="M180 308 Q186 300 192 308 M194 308 Q200 300 206 308" fill="#faf6ec"/>
+            <path d="M300 306 Q306 298 312 306 M314 306 Q320 298 325 306" fill="#faf6ec"/>
+            <!-- Shaggy Mammoth Body -->
+            <path d="M145 145 C142 95, 195 52, 260 52 C288 34, 322 32, 344 52 C372 72, 384 115, 376 168 L368 232 C364 252, 352 268, 355 282 C345 278, 342 262, 344 242 L344 205 L296 218 L292 315 L258 315 L256 225 L205 225 L178 315 L142 315 L154 222 C136 205, 136 172, 145 145 Z" fill="#f0a830"/>
+            <!-- Coral Fur Patches -->
+            <path d="M150 155 C162 178, 178 165, 188 182 C198 162, 214 176, 224 155 C236 174, 250 158, 258 175 L258 225 L205 225 L178 315 L142 315 L154 222 C138 205, 138 178, 150 155 Z" fill="#e27248"/>
+            <path d="M210 64 C248 48, 305 46, 338 66 C322 86, 298 76, 286 96 C272 78, 252 92, 238 76 C225 90, 212 80, 210 64 Z" fill="#e27248"/>
+            <!-- Cream Highlights -->
+            <path d="M192 78 C212 64, 235 62, 248 72 C242 86, 232 82, 226 94 C216 84, 204 92, 192 78 Z" fill="#faf6ec"/>
+            <path d="M156 175 C166 172, 175 182, 172 198 C162 196, 154 188, 156 175 Z" fill="#faf6ec"/>
+            <path d="M286 212 L310 185 L302 222 L292 315 L278 315 Z" fill="#faf6ec"/>
+            <!-- Tail -->
+            <path d="M144 148 C126 175, 122 212, 128 242 L138 232 C136 205, 140 176, 150 156 Z" fill="#d9643c"/>
+            <!-- Ear & Head -->
+            <path d="M288 74 C298 62, 316 66, 320 84 C322 102, 306 116, 292 106 Z" fill="#faf6ec"/>
+            <path d="M294 79 C301 72, 311 75, 313 85 C314 96, 304 104, 296 98 Z" fill="#e27248"/>
+            <path d="M332 76 C355 82, 372 108, 376 146 L354 148 C350 118, 340 96, 328 86 Z" fill="#faf6ec"/>
+            <circle cx="338" cy="96" r="4.5" fill="#182b16"/>
+            <circle cx="339.5" cy="94.5" r="1.5" fill="#faf6ec"/>
+            <!-- Prehensile Trunk -->
+            <path d="M352 145 C364 182, 368 228, 356 262 C348 278, 332 276, 334 260 C344 262, 348 246, 346 212 C344 185, 340 165, 336 148 Z" fill="#e88254"/>
+            <!-- Ivory Tusks -->
+            <path d="M342 142 C372 178, 428 168, 442 118 C446 98, 434 82, 418 76 C430 88, 432 106, 424 122 C408 152, 372 156, 352 132 Z" fill="#f3ebd8"/>
+            <path d="M334 148 C362 192, 424 184, 438 128 C442 108, 428 88, 408 82 C422 95, 424 114, 416 130 C398 164, 362 168, 344 140 Z" fill="#faf6ec"/>
+            <!-- Front Toenails -->
+            <path d="M145 315 Q152 306 159 315 M162 315 Q169 306 176 315" fill="#faf6ec"/>
+            <path d="M260 315 Q267 306 274 315 M277 315 Q284 306 291 315" fill="#faf6ec"/>
+          </svg>
+        </div>
+
+        <h1 class="hero-display-title">EXTINCTION</h1>
+        <p class="hero-subtitle">Echoes of Lost Worlds &amp; Deep Time</p>
+
+        <button class="btn-gold" onclick="openView('stage-hub')">
+          <span>Begin Exploration</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
+      <!-- ======================================================================
+           STAGE 2: THE INTERACTIVE AMBER & 4-PILLAR HUB (Zero Scroll Below)
+           ====================================================================== -->
+      <section id="stage-hub" class="view-layer" aria-label="Amber Archive Hub">
+        <button type="button" class="back-to-hub-btn" onclick="openView('stage-cover')">← Back to Cover</button>
+
+        <div class="hub-header">
+          <span class="kicker-pill">Interactive Natural History Archive</span>
+        <div class="hub-header">
+          <span class="kicker-pill">Interactive Natural History Archive</span>
+          <h2 class="section-heading">The Fossil Record &amp; Amber Archive</h2>
+          <p class="section-lead">Over 99% of all species that have ever lived on Earth are now extinct. Select one of the four specimen pillars beside the Baltic Amber capsule to enter its interactive research wing.</p>
+        </div>
+
+        <div class="hub-grid">
+          <!-- Baltic Amber Capsule Illustration -->
+          <div class="amber-capsule-panel">
+            <svg width="205" height="255" viewBox="0 0 220 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="amberGrad" x1="40" y1="20" x2="180" y2="260" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f8cb4c"/>
+                  <stop offset="55%" stop-color="#e39226"/>
+                  <stop offset="100%" stop-color="#b8531b"/>
+                </linearGradient>
+                <radialGradient id="amberCore" cx="50%" cy="52%" r="42%">
+                  <stop offset="0%" stop-color="#ffe680" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#e39226" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <path d="M110 14 C110 14, 196 112, 196 184 C196 234, 158 268, 110 268 C62 268, 24 234, 24 184 C24 112, 110 14, 110 14 Z" fill="url(#amberGrad)" stroke="#fbd76b" stroke-width="3"/>
+              <ellipse cx="110" cy="175" rx="68" ry="74" fill="url(#amberCore)"/>
+              <path d="M68 95 C52 125, 44 156, 48 188" stroke="#fff7d6" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+              <circle cx="152" cy="128" r="7" fill="#fff7d6" opacity="0.5"/>
+              <circle cx="164" cy="148" r="4" fill="#fff7d6" opacity="0.45"/>
+              <!-- Prehistoric Preserved Insect -->
+              <g transform="translate(108, 174) rotate(-18)">
+                <ellipse cx="-14" cy="-12" rx="22" ry="7" transform="rotate(-28 -14 -12)" fill="#fff3c4" opacity="0.55"/>
+                <ellipse cx="14" cy="-12" rx="22" ry="7" transform="rotate(28 14 -12)" fill="#fff3c4" opacity="0.55"/>
+                <ellipse cx="0" cy="14" rx="7" ry="16" fill="#2b1708"/>
+                <circle cx="0" cy="-4" r="6.5" fill="#2b1708"/>
+                <circle cx="0" cy="-14" r="4.5" fill="#2b1708"/>
+                <path d="M-5 -6 L-22 -18 L-30 -10 M5 -6 L22 -18 L30 -10" stroke="#2b1708" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M-6 2 L-26 6 L-34 18 M6 2 L26 6 L34 18" stroke="#2b1708" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M-5 10 L-22 24 L-26 36 M5 10 L22 24 L26 36" stroke="#2b1708" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M-2 -18 L-10 -30 M2 -18 L10 -30" stroke="#2b1708" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+            </svg>
+            <p class="amber-caption">
+              <strong style="color: var(--gold-bright);">Baltic Amber Capsule (44 Ma)</strong><br/>
+              Fossilized conifer resin locks ancient ecosystems in time. Choose any numbered pillar to begin investigating.
+            </p>
+          </div>
+
+          <!-- 4 Mandatory Gateway Cards -->
+          <div class="pillars-grid">
+            <button type="button" class="pillar-gateway-card" onclick="openView('stage-pillar-1')">
+              <div>
+                <div class="pillar-top-row">
+                  <span class="pillar-num-badge">01</span>
+                  <span class="pillar-open-tag">Enter Lab →</span>
+                </div>
+                <h3>The Big Five Data Lab</h3>
+                <p>Filter Earth's five catastrophic mass extinctions and inspect marine vs. terrestrial biodiversity loss rates.</p>
+              </div>
+            </button>
+
+            <button type="button" class="pillar-gateway-card" onclick="openView('stage-pillar-2')">
+              <div>
+                <div class="pillar-top-row">
+                  <span class="pillar-num-badge">02</span>
+                  <span class="pillar-open-tag">Compare Eras →</span>
+                </div>
+                <h3>Eras &amp; Drivers Comparison</h3>
+                <p>Contrast ancient asteroid impacts and volcanic winters side-by-side against modern habitat fragmentation.</p>
+              </div>
+            </button>
+
+            <button type="button" class="pillar-gateway-card" onclick="openView('stage-pillar-3')">
+              <div>
+                <div class="pillar-top-row">
+                  <span class="pillar-num-badge">03</span>
+                  <span class="pillar-open-tag">Inspect Cards →</span>
+                </div>
+                <h3>Lost Specimens Field Cards</h3>
+                <p>Flip interactive field cards for the Woolly Mammoth, Mauritius Dodo, Thylacine, and Passenger Pigeon.</p>
+              </div>
+            </button>
+
+            <button type="button" class="pillar-gateway-card" onclick="openView('stage-pillar-4')">
+              <div>
+                <div class="pillar-top-row">
+                  <span class="pillar-num-badge">04</span>
+                  <span class="pillar-open-tag">Explore Ethics →</span>
+                </div>
+                <h3>De-Extinction &amp; Bio-Ethics</h3>
+                <p>Examine CRISPR genetic proxies, trophic rewilding, and the conservation ethics of resurrecting lost fauna.</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           STAGE 3A: DEEP-DIVE PILLAR 01 — THE BIG FIVE DATA LAB
+           ====================================================================== -->
+      <section id="stage-pillar-1" class="view-layer" aria-label="Pillar 01: The Big Five Data Lab">
+        <button type="button" class="back-to-hub-btn" onclick="openView('stage-hub')">← Back to Amber Archive</button>
+
+        <div>
+          <span class="kicker-pill">Pillar 01 • Deep-Time Biodiversity Metrics</span>
+          <h2 class="section-heading">The Big Five Data Lab</h2>
+          <div class="filter-tabs-bar" role="tablist" aria-label="Select Extinction Event">
+            <button type="button" class="era-tab active" data-era="permian" onclick="selectEra('permian')">Permian–Triassic (252 Ma)</button>
+            <button type="button" class="era-tab" data-era="cretaceous" onclick="selectEra('cretaceous')">Cretaceous–Paleogene (66 Ma)</button>
+            <button type="button" class="era-tab" data-era="ordovician" onclick="selectEra('ordovician')">Late Ordovician (444 Ma)</button>
+            <button type="button" class="era-tab" data-era="devonian" onclick="selectEra('devonian')">Late Devonian (372 Ma)</button>
+            <button type="button" class="era-tab" data-era="anthropocene" onclick="selectEra('anthropocene')">Modern Anthropocene (Present)</button>
+          </div>
+        </div>
+
+        <div class="data-lab-grid">
+          <!-- Prehistoric Egg Nest SVG -->
+          <div class="nest-specimen-card">
+            <svg width="245" height="190" viewBox="0 0 300 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M36 135 C12 105, 18 72, 46 58 C56 88, 52 115, 36 135 Z" fill="#4f7345"/>
+              <path d="M264 135 C288 105, 282 72, 254 58 C244 88, 248 115, 264 135 Z" fill="#4f7345"/>
+              <path d="M62 122 C48 88, 62 56, 90 48 C92 78, 82 104, 62 122 Z" fill="#68925a"/>
+              <path d="M238 122 C252 88, 238 56, 210 48 C208 78, 218 104, 238 122 Z" fill="#68925a"/>
+              <ellipse cx="150" cy="84" rx="34" ry="46" fill="#f3ebd8"/>
+              <ellipse cx="104" cy="108" rx="33" ry="45" transform="rotate(-18 104 108)" fill="#faf6ec"/>
+              <ellipse cx="196" cy="108" rx="33" ry="45" transform="rotate(18 196 108)" fill="#faf6ec"/>
+              <circle cx="96" cy="96" r="3" fill="#d9c8a9"/>
+              <circle cx="108" cy="88" r="2.5" fill="#d9c8a9"/>
+              <circle cx="204" cy="95" r="3" fill="#d9c8a9"/>
+              <path d="M35 142 C45 118, 255 118, 265 142 C275 168, 245 198, 150 198 C55 198, 25 168, 35 142 Z" fill="#d96b43"/>
+              <path d="M52 146 C85 162, 215 162, 248 146 C242 174, 205 186, 150 186 C95 186, 58 174, 52 146 Z" fill="#b85230"/>
+              <path d="M44 136 Q95 156 150 144 Q205 156 256 136" stroke="#68925a" stroke-width="10" stroke-linecap="round"/>
+              <path d="M68 170 Q150 184 232 170" stroke="#eab02c" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+            </svg>
+
+            <button type="button" class="field-note-btn" onclick="toggleFieldNote()">
+              Toggle Paleontologist Field Note
+            </button>
+            <div id="era-field-note" class="field-note-drawer open">
+              <strong>Field Note:</strong> During the "Great Dying" (Permian–Triassic), massive Siberian flood basalts acidified oceans and stripped the ozone layer, leaving fossilized clutches empty for millions of years.
+            </div>
+          </div>
+
+          <!-- Dynamic Loss Metrics -->
+          <div class="metrics-stack">
+            <div class="era-summary-banner">
+              <h3 id="era-title">The Great Dying — Permian–Triassic Extinction (252 Ma)</h3>
+              <p id="era-desc">Earth's most severe biotic crisis, triggered by colossal volcanic eruptions in Siberia and runaway greenhouse warming.</p>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-badge" id="stat-1-val">96%</div>
+              <div class="metric-details">
+                <h4 id="stat-1-label">Marine Species Vanished</h4>
+                <p id="stat-1-sub">Trilobites, tabulate corals, and ancient sea scorpions permanently disappeared.</p>
+                <div class="bar-track"><div class="bar-fill" id="stat-1-bar" style="width: 96%"></div></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-badge" id="stat-2-val">70%</div>
+              <div class="metric-details">
+                <h4 id="stat-2-label">Terrestrial Vertebrate Species</h4>
+                <p id="stat-2-sub">Apex synapsids and sprawling coal-forest amphibians collapsed across Pangaea.</p>
+                <div class="bar-track"><div class="bar-fill" id="stat-2-bar" style="width: 70%"></div></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-badge" id="stat-3-val">83%</div>
+              <div class="metric-details">
+                <h4 id="stat-3-label">All Biological Genera Lost</h4>
+                <p id="stat-3-sub">The only known mass extinction of insects, requiring ~10 million years for ecosystem recovery.</p>
+                <div class="bar-track"><div class="bar-fill" id="stat-3-bar" style="width: 83%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           STAGE 3B: DEEP-DIVE PILLAR 02 — ERAS & DRIVERS COMPARISON
+           ====================================================================== -->
+      <section id="stage-pillar-2" class="view-layer" aria-label="Pillar 02: Eras and Drivers Comparison">
+        <button type="button" class="back-to-hub-btn" onclick="openView('stage-hub')">← Back to Amber Archive</button>
+
+        <div class="compare-header-bar">
+          <div>
+            <span class="kicker-pill">Pillar 02 • Comparative Dynamics</span>
+            <h2 class="section-heading">Eras &amp; Drivers Comparison</h2>
+          </div>
+
+          <div class="scenario-toggle-pill" role="group" aria-label="Comparison Scenario Switcher">
+            <button type="button" class="scenario-btn active" data-pair="pair1" onclick="switchComparison('pair1')">Asteroid Impact vs. Habitat Loss</button>
+            <button type="button" class="scenario-btn" data-pair="pair2" onclick="switchComparison('pair2')">Siberian Traps vs. Rapid Warming</button>
+          </div>
+        </div>
+
+        <div class="comparison-arena">
+          <!-- Ancient Catastrophe Card -->
+          <article class="compare-panel">
+            <div>
+              <span class="era-chip" id="cmp-left-tag">66 Million Years Ago • K-Pg Boundary</span>
+              <h3 id="cmp-left-title">Chicxulub Asteroid Impact</h3>
+              <div class="driver-list">
+                <div class="driver-item">
+                  <span>Primary Trigger</span>
+                  <strong id="cmp-left-trigger">10–15 km carbonaceous asteroid striking the Yucatán Peninsula at 20 km/s.</strong>
+                </div>
+                <div class="driver-item">
+                  <span>Mechanism of Collapse</span>
+                  <strong id="cmp-left-mech">Global sulfate aerosols blocked sunlight for years, halting photosynthesis.</strong>
+                </div>
+                <div class="driver-item">
+                  <span>Biotic Recovery Window</span>
+                  <strong id="cmp-left-rec">~3 to 5 million years for complex mammalian &amp; avian niches to diversify.</strong>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Paleontology Hammer & Ammonite SVG -->
+          <div class="center-emblem-col">
+            <svg width="155" height="160" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22 108 C14 75, 36 44, 72 46 C104 48, 124 78, 118 112 C112 144, 76 158, 46 146 C26 138, 26 125, 22 108 Z" fill="#faf6ec"/>
+              <path d="M72 98 C72 88, 84 86, 88 96 C92 108, 76 118, 64 110 C50 100, 56 76, 74 72 C96 68, 108 92, 98 114 C86 136, 54 136, 44 112 C34 86, 52 58, 82 58" stroke="#d96b43" stroke-width="5.5" stroke-linecap="round"/>
+              <g transform="translate(116, 30) rotate(22)">
+                <rect x="14" y="22" width="14" height="118" rx="6" fill="#d96b43"/>
+                <rect x="14" y="88" width="14" height="52" rx="5" fill="#4f7345"/>
+                <path d="M-8 12 L42 12 L56 22 L38 28 L-8 28 Z" fill="#eab02c"/>
+              </g>
+            </svg>
+            <span class="vs-pill">VS</span>
+            <p style="font-size: 12px; color: var(--cream-muted); line-height: 1.4;">Toggle scenarios above to compare geological rates.</p>
+          </div>
+
+          <!-- Modern Crisis Card -->
+          <article class="compare-panel modern">
+            <div>
+              <span class="era-chip" id="cmp-right-tag">Present Day • Holocene / Anthropocene</span>
+              <h3 id="cmp-right-title">Deforestation &amp; Overexploitation</h3>
+              <div class="driver-list">
+                <div class="driver-item">
+                  <span>Primary Trigger</span>
+                  <strong id="cmp-right-trigger">Industrial land conversion, overharvesting, invasive species, and pollution.</strong>
+                </div>
+                <div class="driver-item">
+                  <span>Mechanism of Collapse</span>
+                  <strong id="cmp-right-mech">Fragmented ecosystems isolate populations, eroding genetic resilience.</strong>
+                </div>
+                <div class="driver-item">
+                  <span>Speed Compared to Background</span>
+                  <strong id="cmp-right-rec">100× to 1,000× faster than natural fossil background extinction rates.</strong>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           STAGE 3C: DEEP-DIVE PILLAR 03 — LOST SPECIMENS FIELD CARDS
+           ====================================================================== -->
+      <section id="stage-pillar-3" class="view-layer" aria-label="Pillar 03: Lost Specimens Field Cards">
+        <button type="button" class="back-to-hub-btn" onclick="openView('stage-hub')">← Back to Amber Archive</button>
+
+        <div>
+          <span class="kicker-pill">Pillar 03 • Interactive Specimen Field Cards</span>
+          <h2 class="section-heading">Lost Specimens Field Cards</h2>
+          <p class="section-lead">Click any specimen card below to flip it and uncover its last recorded sighting, primary extinction driver, and ecological lesson.</p>
+        </div>
+
+        <div class="specimens-arena">
+          <!-- Mauritius Dodo SVG Exhibit -->
+          <div class="dodo-exhibit-card">
+            <svg width="195" height="215" viewBox="0 0 240 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M112 195 L108 236 L88 242 M108 236 L118 244" stroke="#eab02c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M138 195 L144 236 L128 242 M144 236 L160 242" stroke="#eab02c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M62 142 C42 132, 38 152, 54 156 C38 162, 44 178, 62 170" stroke="#faf6ec" stroke-width="5" stroke-linecap="round"/>
+              <path d="M64 156 C64 114, 102 96, 134 102 C142 74, 146 42, 168 38 C186 35, 196 52, 188 74 C180 94, 174 118, 176 146 C178 184, 148 206, 114 204 C82 202, 64 182, 64 156 Z" fill="#dc6d46"/>
+              <path d="M148 64 C162 68, 170 96, 172 136 C174 174, 152 198, 122 198 C108 198, 98 190, 96 178 C122 176, 146 152, 148 112 Z" fill="#faf6ec"/>
+              <path d="M88 134 C104 118, 136 122, 144 144 C148 158, 132 172, 108 168 C90 164, 80 146, 88 134 Z" fill="#638c56"/>
+              <circle cx="172" cy="54" r="18" fill="#faf6ec"/>
+              <circle cx="175" cy="50" r="3.2" fill="#132411"/>
+              <path d="M188 48 C206 46, 222 56, 220 72 C218 82, 210 86, 206 78 C202 70, 194 68, 186 68 Z" fill="#eab02c"/>
+              <path d="M204 52 C216 54, 222 64, 218 76 C214 82, 208 80, 206 72 Z" fill="#dc6d46"/>
+            </svg>
+            <p style="font-size: 12.5px; color: var(--cream-muted); margin-top: 8px; line-height: 1.45;">
+              <strong style="color: var(--gold-bright);">Raphus cucullatus</strong><br/>Endemic to Mauritius; vanished within 80 years of human arrival.
+            </p>
+          </div>
+
+          <!-- 4 Interactive Flippable Specimen Cards -->
+          <div class="specimen-cards-grid" id="specimen-cards-container"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================================
+           STAGE 3D: DEEP-DIVE PILLAR 04 — DE-EXTINCTION & BIO-ETHICS
+           ====================================================================== -->
+      <section id="stage-pillar-4" class="view-layer" aria-label="Pillar 04: De-Extinction and Bio-Ethics">
+        <button type="button" class="back-to-hub-btn" onclick="openView('stage-hub')">← Back to Amber Archive</button>
+
+        <div>
+          <span class="kicker-pill">Pillar 04 • Future Horizons &amp; Bio-Ethics</span>
+          <h2 class="section-heading">De-Extinction &amp; Bio-Ethics</h2>
+          <p class="section-lead">Switch analytical lenses below to examine CRISPR genetic proxies, trophic rewilding, and the ethical boundaries of resurrecting lost species.</p>
+        </div>
+
+        <div class="bioethics-arena">
+          <div>
+            <div class="lens-pills-row">
+              <button type="button" class="lens-pill active" data-persp="ethics" onclick="selectPerspective('ethics')">The Bio-Ethics Lens</button>
+              <button type="button" class="lens-pill" data-persp="crispr" onclick="selectPerspective('crispr')">CRISPR De-Extinction</button>
+              <button type="button" class="lens-pill" data-persp="rewild" onclick="selectPerspective('rewild')">Trophic Rewilding</button>
+            </div>
+
+            <div class="thesis-quote-box">
+              <blockquote id="persp-quote">“Extinction is the permanent erasure of an evolutionary masterpiece; no edited genome can recreate the vanished habitat, microbiome, and learned behaviors that made a species whole.”</blockquote>
+              <cite id="persp-cite">— Conservation Ethics Principle</cite>
+            </div>
+
+            <div class="promise-risk-grid">
+              <div class="bio-card">
+                <h4 id="persp-pro-title">✦ Ecological Promise</h4>
+                <p id="persp-pro-text">Genetic rescue tools like frozen zoos and cloning can restore lost genetic diversity to critically endangered living species like the Black-footed Ferret.</p>
+              </div>
+              <div class="bio-card risk">
+                <h4 id="persp-con-title">⚠ Critical Limitation</h4>
+                <p id="persp-con-text">Resurrecting Ice Age proxies risks diverting scarce conservation funding away from protecting intact tropical forests and coral reefs today.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saber-Toothed Tiger (Smilodon) Roar SVG Portrait -->
+          <div class="smilodon-exhibit-card">
+            <svg width="245" height="230" viewBox="0 0 280 265" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M55 128 C52 84, 88 46, 146 42 C164 30, 192 26, 206 42 C214 52, 206 68, 196 76 C214 96, 218 134, 202 168 C186 202, 152 224, 122 232 L92 222 C110 198, 118 176, 114 156 L62 152 Z" fill="#f0a830"/>
+              <path d="M168 42 C188 32, 208 42, 202 62 C194 74, 180 70, 174 58 Z" fill="#dc6d46"/>
+              <path d="M112 48 L126 78 L142 46 M148 44 L158 76 L172 48" fill="#162815"/>
+              <path d="M168 88 C194 94, 214 118, 202 154 C192 178, 174 196, 154 206 C168 182, 176 156, 166 132 C182 126, 184 106, 168 88 Z" fill="#dc6d46"/>
+              <path d="M54 128 C68 114, 98 112, 118 126 L112 154 L58 150 Z" fill="#faf6ec"/>
+              <path d="M68 192 C86 196, 114 196, 134 184 L124 226 C96 228, 72 216, 68 192 Z" fill="#faf6ec"/>
+              <path d="M62 150 L118 152 C126 168, 124 184, 108 192 L68 190 C78 176, 76 162, 62 150 Z" fill="#8f2d1e"/>
+              <path d="M84 184 C96 174, 112 176, 118 186 C106 192, 92 192, 84 184 Z" fill="#e68663"/>
+              <path d="M72 146 C72 178, 80 206, 94 224 C96 202, 92 176, 86 148 Z" fill="#faf6ec" stroke="#d8ceb8" stroke-width="1"/>
+              <path d="M92 148 C94 182, 102 208, 116 226 C118 204, 112 176, 106 148 Z" fill="#f3ebd8" stroke="#d8ceb8" stroke-width="1"/>
+              <path d="M104 96 L124 102 L114 110 Z" fill="#162815"/>
+              <circle cx="114" cy="102" r="3" fill="#f7c342"/>
+              <path d="M52 132 L64 126 L62 140 Z" fill="#dc6d46"/>
+            </svg>
+            <p style="font-size: 12.5px; color: var(--cream-muted); margin-top: 6px; line-height: 1.45;">
+              <strong style="color: var(--gold-bright);">Smilodon fatalis (10,000 BP)</strong><br/>Ice Age apex felid preserved in the La Brea Tar Pits.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. HUB-AND-SPOKE VIEW CONTROLLER
+       ========================================================================== */
+    function openView(targetId) {
+      document.querySelectorAll('.view-layer').forEach(layer => {
+        layer.classList.remove('active');
+      });
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.scrollTop = 0;
+        target.classList.add('active');
+      }
+    }
+
+    /* ==========================================================================
+       2. PILLAR 01: THE BIG FIVE DATA LAB INTERACTIVITY
+       ========================================================================== */
+    const eraDataset = {
+      permian: {
+        title: "The Great Dying — Permian–Triassic Extinction (252 Ma)",
+        desc: "Earth's most severe biotic crisis, triggered by colossal volcanic eruptions in Siberia and runaway greenhouse warming.",
+        note: "During the 'Great Dying', massive Siberian flood basalts acidified oceans and stripped the ozone layer, leaving fossilized clutches empty for millions of years.",
+        stats: [
+          { val: "96%", pct: 96, label: "Marine Species Vanished", sub: "Trilobites, tabulate corals, and ancient sea scorpions permanently disappeared." },
+          { val: "70%", pct: 70, label: "Terrestrial Vertebrate Species", sub: "Apex synapsids and sprawling coal-forest amphibians collapsed across Pangaea." },
+          { val: "83%", pct: 83, label: "All Biological Genera Lost", sub: "The only known mass extinction of insects, requiring ~10 million years for recovery." }
+        ]
+      },
+      cretaceous: {
+        title: "End-Cretaceous Impact — K-Pg Extinction (66 Ma)",
+        desc: "Triggered by the 10-km Chicxulub asteroid impact, ending the 165-million-year reign of non-avian dinosaurs.",
+        note: "A thin layer of iridium-rich clay marks the exact boundary worldwide; only small burrowing mammals, birds, and crocodilians survived the impact winter.",
+        stats: [
+          { val: "76%", pct: 76, label: "Total Species Eliminated", sub: "All non-avian dinosaurs, pterosaurs, ammonites, and marine mosasaurs perished." },
+          { val: "90%", pct: 90, label: "Calcareous Marine Plankton", sub: "Ocean surface acidification collapsed the base of the Cretaceous marine food web." },
+          { val: "60%", pct: 60, label: "North American Plant Species", sub: "Global wildfires and darkness caused a temporary 'fern spike' across devastated forests." }
+        ]
+      },
+      ordovician: {
+        title: "Late Ordovician Glaciation — First Mass Extinction (444 Ma)",
+        desc: "A two-pulse crisis driven by Gondwana drifting over the South Pole, causing severe global cooling and sea-level drop.",
+        note: "Nearly all complex life lived in shallow tropical seas during the Ordovician, making species acutely vulnerable when ice sheets locked up ocean water.",
+        stats: [
+          { val: "85%", pct: 85, label: "Marine Species Lost", sub: "Brachiopods, bryozoans, trilobites, and graptolites suffered catastrophic losses." },
+          { val: "60%", pct: 60, label: "Marine Invertebrate Genera", sub: "Reef-building communities took over 20 million years to re-establish diversity." },
+          { val: "100m", pct: 78, label: "Global Sea Level Drop", sub: "Drained epicontinental seas, eliminating vital shallow coastal habitats." }
+        ]
+      },
+      devonian: {
+        title: "Late Devonian Crisis — Age of Fishes Collapse (372 Ma)",
+        desc: "Prolonged oceanic anoxia linked to the rise of deep-rooted terrestrial forests weathering rocks and fueling algal blooms.",
+        note: "Armored placoderm fishes vanished forever, clearing evolutionary pathways for early tetrapods to step onto land.",
+        stats: [
+          { val: "75%", pct: 75, label: "All Earth Species Vanished", sub: "Primarily devastated tropical marine reefs and bottom-dwelling organisms." },
+          { val: "95%", pct: 95, label: "Stromatoporoid Coral Reefs", sub: "Earth's largest Paleozoic reef ecosystems collapsed for nearly 100 million years." },
+          { val: "50%", pct: 50, label: "Marine Genera Eliminated", sub: "Repeated ocean oxygen depletion (Kellwasser & Hangenberg events) suffocated seas." }
+        ]
+      },
+      anthropocene: {
+        title: "Modern Holocene / Anthropocene Biodiversity Crisis",
+        desc: "Driven by human land-use change, climate disruption, overharvesting, and invasive species across every biome.",
+        note: "Unlike past asteroid or volcanic events, today's crisis is unfolding over centuries rather than millennia—meaning conservation choices today directly shape the outcome.",
+        stats: [
+          { val: "69%", pct: 69, label: "Average Wildlife Population Decline", sub: "Monitored vertebrate populations dropped sharply since 1970 (WWF Living Planet Index)." },
+          { val: "41%", pct: 41, label: "Amphibians Threatened with Extinction", sub: "Chytrid fungus, wetland loss, and warming make amphibians the most imperiled class." },
+          { val: "1M+", pct: 88, label: "Species at Risk Within Decades", sub: "IPBES warns over one million plant and animal species face extinction without urgent action." }
+        ]
+      }
+    };
+
+    function selectEra(eraKey) {
+      document.querySelectorAll('.era-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.era === eraKey);
+      });
+      const data = eraDataset[eraKey];
+      document.getElementById('era-title').textContent = data.title;
+      document.getElementById('era-desc').textContent = data.desc;
+      document.getElementById('era-field-note').innerHTML = `<strong>Field Note:</strong> ${data.note}`;
+
+      data.stats.forEach((st, i) => {
+        const idx = i + 1;
+        document.getElementById(`stat-${idx}-val`).textContent = st.val;
+        document.getElementById(`stat-${idx}-label`).textContent = st.label;
+        document.getElementById(`stat-${idx}-sub`).textContent = st.sub;
+        const bar = document.getElementById(`stat-${idx}-bar`);
+        bar.style.width = '0%';
+        requestAnimationFrame(() => {
+          bar.style.width = `${st.pct}%`;
+        });
+      });
+    }
+
+    function toggleFieldNote() {
+      document.getElementById('era-field-note').classList.toggle('open');
+    }
+
+    /* ==========================================================================
+       3. PILLAR 02: ERAS & DRIVERS COMPARISON SWITCHER
+       ========================================================================== */
+    const comparisonPairs = {
+      pair1: {
+        leftTag: "66 Million Years Ago • K-Pg Boundary",
+        leftTitle: "Chicxulub Asteroid Impact",
+        leftTrigger: "10–15 km carbonaceous asteroid striking the Yucatán Peninsula at 20 km/s.",
+        leftMech: "Global sulfate aerosols blocked sunlight for years, halting photosynthesis.",
+        leftRec: "~3 to 5 million years for complex mammalian & avian niches to diversify.",
+        rightTag: "Present Day • Holocene / Anthropocene",
+        rightTitle: "Deforestation & Overexploitation",
+        rightTrigger: "Industrial land conversion, overharvesting, invasive species, and pollution.",
+        rightMech: "Fragmented ecosystems isolate populations, eroding genetic resilience.",
+        rightRec: "100× to 1,000× faster than natural fossil background extinction rates."
+      },
+      pair2: {
+        leftTag: "252 Million Years Ago • Permian Traps",
+        leftTitle: "Siberian Flood Basalt Volcanism",
+        leftTrigger: "Millions of cubic kilometers of lava igniting coal beds over ~1 million years.",
+        leftMech: "Extreme CO₂ & methane release caused ocean anoxia and hydrogen sulfide toxicity.",
+        leftRec: "10 million years for forest and coral reef ecosystems to stabilize.",
+        rightTag: "21st Century • Anthropogenic Emissions",
+        rightTitle: "Rapid Climate & Ocean Acidification",
+        rightTrigger: "Fossil fuel combustion injecting greenhouse gases 10× faster than Permian volcanism.",
+        rightMech: "Coral bleaching, shifting thermal zones, and phenological mismatches.",
+        rightRec: "Preventable via rapid decarbonization and 30×30 habitat protection."
+      }
+    };
+
+    function switchComparison(pairKey) {
+      document.querySelectorAll('.scenario-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.pair === pairKey);
+      });
+      const p = comparisonPairs[pairKey];
+      document.getElementById('cmp-left-tag').textContent = p.leftTag;
+      document.getElementById('cmp-left-title').textContent = p.leftTitle;
+      document.getElementById('cmp-left-trigger').textContent = p.leftTrigger;
+      document.getElementById('cmp-left-mech').textContent = p.leftMech;
+      document.getElementById('cmp-left-rec').textContent = p.leftRec;
+
+      document.getElementById('cmp-right-tag').textContent = p.rightTag;
+      document.getElementById('cmp-right-title').textContent = p.rightTitle;
+      document.getElementById('cmp-right-trigger').textContent = p.rightTrigger;
+      document.getElementById('cmp-right-mech').textContent = p.rightMech;
+      document.getElementById('cmp-right-rec').textContent = p.rightRec;
+    }
+
+    /* ==========================================================================
+       4. PILLAR 03: LOST SPECIMENS FLIPPABLE FIELD CARDS
+       ========================================================================== */
+    const speciesCardsData = [
+      {
+        name: "Woolly Mammoth",
+        latin: "Mammuthus primigenius",
+        extinct: "c. 1650 BCE (Wrangel Island)",
+        frontDesc: "Iconic Ice Age herbivore adapted to the frigid mammoth steppe with thick underwool and curved ivory tusks.",
+        cause: "Rapid post-glacial warming shrank open grasslands while human hunting pressured isolated island survivors.",
+        lesson: "Megafauna engineered open tundra ecosystems; their loss altered Arctic carbon storage."
+      },
+      {
+        name: "Mauritius Dodo",
+        latin: "Raphus cucullatus",
+        extinct: "c. 1681 CE",
+        frontDesc: "Flightless, meter-tall pigeon relative that evolved without mammalian predators on the island of Mauritius.",
+        cause: "Introduced pigs, rats, and macaques raided ground nests while sailors cleared coastal forests.",
+        lesson: "Island endemics with 'ecological naivety' require strict biosecurity against invasive predators."
+      },
+      {
+        name: "Tasmanian Tiger",
+        latin: "Thylacinus cynocephalus",
+        extinct: "1936 CE (Hobart Zoo)",
+        frontDesc: "World's largest modern carnivorous marsupial, featuring tiger-like stripes and a backward-facing pouch.",
+        cause: "Government-backed bounty hunting, habitat loss, and disease wiped out wild populations in Tasmania.",
+        lesson: "Apex predators regulate herbivore populations; persecuting predators destabilizes entire food webs."
+      },
+      {
+        name: "Passenger Pigeon",
+        latin: "Ectopistes migratorius",
+        extinct: "1914 CE (Martha)",
+        frontDesc: "Once numbered 3 to 5 billion birds in North America, forming migrating flocks that darkened skies for days.",
+        cause: "Commercial rail-shipped harvesting and clear-cutting of beech-oak mast forests collapsed breeding colonies.",
+        lesson: "Abundance is no guarantee against extinction when industrial exploitation outpaces reproduction."
+      }
+    ];
+
+    function renderSpecimenCards() {
+      const container = document.getElementById('specimen-cards-container');
+      container.innerHTML = speciesCardsData.map((sp, idx) => `
+        <article class="specimen-flip-card" id="sp-card-${idx}" onclick="toggleSpecimenCard(${idx})">
+          <div>
+            <div class="sp-card-top">
+              <span class="sp-date-badge">${sp.extinct}</span>
+              <span style="font-size: 16px;" aria-hidden="true">↻</span>
+            </div>
+            <h3 class="sp-name">${sp.name}</h3>
+            <div class="sp-latin">${sp.latin}</div>
+            <p class="sp-desc" id="sp-desc-${idx}">${sp.frontDesc}</p>
+          </div>
+          <span class="sp-action-hint" id="sp-hint-${idx}">Click to reveal cause &amp; lesson →</span>
+        </article>
+      `).join('');
+    }
+
+    function toggleSpecimenCard(idx) {
+      const card = document.getElementById(`sp-card-${idx}`);
+      const desc = document.getElementById(`sp-desc-${idx}`);
+      const hint = document.getElementById(`sp-hint-${idx}`);
+      const sp = speciesCardsData[idx];
+      const isFlipped = card.classList.toggle('flipped');
+
+      if (isFlipped) {
+        desc.innerHTML = `<strong>Cause:</strong> ${sp.cause}<br/><strong style="color: var(--gold-bright);">Lesson:</strong> ${sp.lesson}`;
+        hint.textContent = "← Click to view field overview";
+      } else {
+        desc.textContent = sp.frontDesc;
+        hint.textContent = "Click to reveal cause & lesson →";
+      }
+    }
+    renderSpecimenCards();
+
+    /* ==========================================================================
+       5. PILLAR 04: DE-EXTINCTION & BIO-ETHICS SWITCHER
+       ========================================================================== */
+    const perspectivesData = {
+      ethics: {
+        quote: "“Extinction is the permanent erasure of an evolutionary masterpiece; no edited genome can recreate the vanished habitat, microbiome, and learned behaviors that made a species whole.”",
+        cite: "— Conservation Ethics Principle",
+        proTitle: "✦ Ecological Promise",
+        proText: "Genetic rescue tools like frozen zoos and cloning can restore lost genetic diversity to critically endangered living species like the Black-footed Ferret.",
+        conTitle: "⚠ Critical Limitation",
+        conText: "Resurrecting Ice Age proxies risks diverting scarce conservation funding away from protecting intact tropical forests and coral reefs today."
+      },
+      crispr: {
+        quote: "“By editing cold-adaptation genes into Asian elephant cells, synthetic biology aims to engineer functional ecological proxies capable of reviving Arctic steppe grasslands.”",
+        cite: "— Synthetic Genomics Research",
+        proTitle: "✦ Technological Breakthrough",
+        proText: "CRISPR-Cas9 allows scientists to reconstruct ancient traits from permafrost DNA, advancing reproductive biology and disease resistance.",
+        conTitle: "⚠ Proxy vs. Original",
+        conText: "A gene-edited elephant is a cold-tolerant hybrid proxy—not a true Woolly Mammoth—raising animal welfare and surrogate pregnancy concerns."
+      },
+      rewild: {
+        quote: "“Nature heals fastest when we restore missing ecological functions—reintroducing wolves, beavers, and bison revitalizes rivers, soils, and carbon sinks without lab engineering.”",
+        cite: "— Trophic Rewilding Movement",
+        proTitle: "✦ Proven Field Impact",
+        proText: "Reintroducing apex predators and keystone herbivores triggers trophic cascades that boost biodiversity across entire watersheds.",
+        conTitle: "⚠ Human-Wildlife Coexistence",
+        conText: "Requires landscape corridors, community partnerships, and compensation frameworks to prevent conflict with agriculture."
+      }
+    };
+
+    function selectPerspective(key) {
+      document.querySelectorAll('.lens-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.persp === key);
+      });
+      const item = perspectivesData[key];
+      document.getElementById('persp-quote').textContent = item.quote;
+      document.getElementById('persp-cite').textContent = item.cite;
+      document.getElementById('persp-pro-title').textContent = item.proTitle;
+      document.getElementById('persp-pro-text').textContent = item.proText;
+      document.getElementById('persp-con-title').textContent = item.conTitle;
+      document.getElementById('persp-con-text').textContent = item.conText;
+    }
+  </script>
+</body>
+</html>
